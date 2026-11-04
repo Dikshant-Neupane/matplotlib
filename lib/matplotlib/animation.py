@@ -882,13 +882,21 @@ class Animation:
         Whether blitting is used to optimize drawing.  If the backend does not
         support blitting, then this parameter has no effect.
 
+    paused : bool, default: False
+        Whether the animation starts in a paused state.  If True, the
+        initial frame is still drawn when the figure is first drawn, but the
+        event source is not started; call `~.Animation.resume` to start
+        animating.  This avoids reaching into private API to prevent the
+        animation from starting.
+
     See Also
     --------
     FuncAnimation,  ArtistAnimation
     """
 
-    def __init__(self, fig, event_source, blit=False):
+    def __init__(self, fig, event_source, blit=False, *, paused=False):
         self._draw_was_started = False
+        self._paused_at_start = paused
 
         self._fig = fig
         # Disables blitting for backends that don't support it.  This
@@ -937,8 +945,10 @@ class Animation:
         self._fig.canvas.mpl_disconnect(self._first_draw_id)
         # Now do any initial draw
         self._init_draw()
-        # Actually start the event_source.
-        self.event_source.start()
+        # Actually start the event_source, unless the animation was
+        # requested to start in a paused state.
+        if not self._paused_at_start:
+            self.event_source.start()
 
     def _stop(self, *args):
         # On stop we disconnect all of our events.
@@ -1456,6 +1466,8 @@ class TimedAnimation(Animation):
         Whether the animation repeats when the sequence of frames is completed.
     blit : bool, default: False
         Whether blitting is used to optimize drawing.
+    paused : bool, default: False
+        Whether the animation starts in a paused state; see `Animation`.
     """
     def __init__(self, fig, interval=200, repeat_delay=0, repeat=True,
                  event_source=None, *args, **kwargs):
@@ -1530,6 +1542,8 @@ class ArtistAnimation(TimedAnimation):
         Whether the animation repeats when the sequence of frames is completed.
     blit : bool, default: False
         Whether blitting is used to optimize drawing.
+    paused : bool, default: False
+        Whether the animation starts in a paused state; see `Animation`.
     """
 
     def __init__(self, fig, artists, *args, **kwargs):
@@ -1675,6 +1689,9 @@ class FuncAnimation(TimedAnimation):
         blitting, any animated artists will be drawn according to their zorder;
         however, they will be drawn on top of any previous artists, regardless
         of their zorder.
+
+    paused : bool, default: False
+        Whether the animation starts in a paused state; see `Animation`.
 
     cache_frame_data : bool, default: True
         Whether frame data is cached.  Disabling cache might be helpful when

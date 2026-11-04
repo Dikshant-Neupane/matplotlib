@@ -633,3 +633,52 @@ def test_event_source_stops_early_leaves_event():
     # and that is not the behaviour we are exercising.
     plt.close(fig)
     assert anim.event_source is not None
+
+
+def test_animation_paused_start():
+    """
+    Added for issue #31883.
+
+    A paused animation draws its initial frame but does not start its
+    event source until resume() is called.
+    """
+    fig, ax = plt.subplots()
+    line, = ax.plot([], [])
+
+    def update(frame):
+        return line,
+
+    ani = animation.FuncAnimation(fig, update, frames=5, paused=True)
+    fig.canvas.draw()
+    assert not ani.event_source.is_running()
+    ani.resume()
+    assert ani.event_source.is_running()
+    ani.pause()
+    assert not ani.event_source.is_running()
+    plt.close(fig)
+
+
+def test_animation_default_starts():
+    """An animation without paused=True auto-starts on first draw."""
+    fig, ax = plt.subplots()
+    line, = ax.plot([], [])
+
+    def update(frame):
+        return line,
+
+    ani = animation.FuncAnimation(fig, update, frames=5)
+    fig.canvas.draw()
+    assert ani.event_source.is_running()
+    plt.close(fig)
+
+
+def test_timer_is_running():
+    """TimerBase.is_running tracks start() and stop()."""
+    fig, ax = plt.subplots()
+    timer = fig.canvas.new_timer(interval=100)
+    assert not timer.is_running()
+    timer.start()
+    assert timer.is_running()
+    timer.stop()
+    assert not timer.is_running()
+    plt.close(fig)
